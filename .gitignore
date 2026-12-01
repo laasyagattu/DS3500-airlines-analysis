@@ -222,3 +222,4 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 data/*.xlsx
+data/flight-delays-v1.0.0-source-csv/
