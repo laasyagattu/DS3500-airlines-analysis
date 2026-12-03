@@ -112,3 +112,14 @@ def analyze_delay_durations(df):
     )
 
     return delay_counts.to_dict()
+
+def get_delay_summary(df):
+    """Combine all delay analysis results into one summary."""
+
+    summary = {
+        "average_delays": calculate_average_delays(df),
+        "delay_causes": analyze_delay_causes(df),
+        "delay_durations": analyze_delay_durations(df)
+    }
+
+    return summary
