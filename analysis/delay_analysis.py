@@ -48,7 +48,7 @@ def calculate_average_delays(df):
     }
 
 def analyze_delay_causes(df):
-    """Calculate total delay minutes for each major cause."""
+    """Calculate total delay minutes for each cause."""
 
     # Only include flights that arrived at least 15 minutes late
     delayed_flights = df[df["arrival_delay_minutes"] >= 15]
@@ -67,9 +67,48 @@ def analyze_delay_causes(df):
         total_minutes = delayed_flights[column].fillna(0).sum()
         results[cause] = int(total_minutes)
 
-    # Rank causes from highest to lowest
+    # Ranked causes from highest to lowest
     results = dict(
         sorted(results.items(), key=lambda item: item[1], reverse=True)
     )
 
     return results
+
+
+def analyze_delay_durations(df):
+    """Group arrival delays into duration categories."""
+
+    # Exclude cancelled/diverted flights
+    completed_flights = df[
+        (df["cancelled"] == 0) &
+        (df["diverted"] == 0)
+    ]
+
+    # Keep flights that arrived late
+    delayed_flights = completed_flights[
+        completed_flights["arrival_delay_minutes"] > 0
+    ].copy()
+
+    # Group delays categories
+    bins = [0, 15, 30, 60, 120, float("inf")]
+
+    labels = [
+        "1-15 minutes",
+        "16-30 minutes",
+        "31-60 minutes",
+        "61-120 minutes",
+        "Over 120 minutes"
+    ]
+
+    delayed_flights["delay_category"] = pd.cut(
+        delayed_flights["arrival_delay_minutes"],
+        bins=bins,
+        labels=labels
+    )
+
+    # Count flights in each category
+    delay_counts = delayed_flights["delay_category"].value_counts(
+        sort=False
+    )
+
+    return delay_counts.to_dict()
