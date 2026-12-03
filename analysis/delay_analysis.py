@@ -46,3 +46,30 @@ def calculate_average_delays(df):
             "arrival_delay_minutes"
         ].count()
     }
+
+def analyze_delay_causes(df):
+    """Calculate total delay minutes for each major cause."""
+
+    # Only include flights that arrived at least 15 minutes late
+    delayed_flights = df[df["arrival_delay_minutes"] >= 15]
+
+    delay_columns = {
+        "Carrier": "carrier_delay_minutes",
+        "Weather": "weather_delay_minutes",
+        "National Air System": "nas_delay_minutes",
+        "Security": "security_delay_minutes",
+        "Late Aircraft": "late_aircraft_delay_minutes"
+    }
+
+    results = {}
+
+    for cause, column in delay_columns.items():
+        total_minutes = delayed_flights[column].fillna(0).sum()
+        results[cause] = int(total_minutes)
+
+    # Rank causes from highest to lowest
+    results = dict(
+        sorted(results.items(), key=lambda item: item[1], reverse=True)
+    )
+
+    return results
