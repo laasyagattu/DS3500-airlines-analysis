@@ -1,13 +1,11 @@
 """FastAPI backend for the Flight Delay Explorer"""
+
 from fastapi import FastAPI
 
-from analysis.delay_analysis import (
-    load_flights,
-    calculate_average_delays,
-    analyze_delay_causes,
-    analyze_delay_durations,
-    analyze_monthly_delays
-)
+from analysis.delay_analysis import load_flights, get_delay_summary
+
+from analysis.airline_comparison import calculate_airline_stats
+
 
 app = FastAPI(title="Flight Delay Explorer API")
 
@@ -22,7 +20,7 @@ def get_summary():
     """Return average flight delays and flight counts."""
 
     df = load_flights()
-    summary = calculate_average_delays(df)
+    summary = get_delay_summary(df)
 
     return summary
 
@@ -32,11 +30,11 @@ def get_causes():
     """Return the most common causes of flight delays."""
 
     df = load_flights()
-    causes = analyze_delay_causes(df)
+    summary = get_delay_summary(df)
 
     return [
         {"cause": cause, "delay_minutes": minutes}
-        for cause, minutes in causes.items()
+        for cause, minutes in summary["delay_causes"].items()
     ]
 
 
@@ -45,19 +43,22 @@ def get_durations():
     """Return flight counts grouped by delay duration."""
 
     df = load_flights()
-    durations = analyze_delay_durations(df)
+    summary = get_delay_summary(df)
 
     return [
         {"duration": duration, "flight_count": count}
-        for duration, count in durations.items()
+        for duration, count in summary["delay_durations"].items()
     ]
+
 
 @app.get("/analysis/monthly")
 def get_monthly():
     """Return average departure and arrival delays by month."""
 
     df = load_flights()
-    monthly = analyze_monthly_delays(df)
+    summary = get_delay_summary(df)
+
+    monthly = summary["monthly_delays"]
 
     return [
         {
@@ -67,3 +68,17 @@ def get_monthly():
         }
         for month in monthly["departure"]
     ]
+
+@app.get("/analysis/airlines")
+def get_airlines():
+    """Return airline delay and cancellation statistics."""
+
+    df = load_flights()
+    airline_stats = calculate_airline_stats(df)
+
+    return (
+        airline_stats
+        .reset_index()
+        .round(2)
+        .to_dict(orient="records")
+    )
