@@ -111,7 +111,10 @@ def analyze_delay_durations(df):
         sort=False
     )
 
-    return delay_counts.to_dict()
+    return {
+        category: int(count)
+        for category, count in delay_counts.items()
+    }
 
 def analyze_monthly_delays(df):
     """Calculate average departure and arrival delays by month."""
