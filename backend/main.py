@@ -4,6 +4,8 @@ from fastapi import FastAPI
 
 from analysis.delay_analysis import load_flights, get_delay_summary
 
+from analysis.airline_comparison import calculate_airline_stats
+
 
 app = FastAPI(title="Flight Delay Explorer API")
 
@@ -66,3 +68,17 @@ def get_monthly():
         }
         for month in monthly["departure"]
     ]
+
+@app.get("/analysis/airlines")
+def get_airlines():
+    """Return airline delay and cancellation statistics."""
+
+    df = load_flights()
+    airline_stats = calculate_airline_stats(df)
+
+    return (
+        airline_stats
+        .reset_index()
+        .round(2)
+        .to_dict(orient="records")
+    )
