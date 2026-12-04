@@ -113,13 +113,49 @@ def analyze_delay_durations(df):
 
     return delay_counts.to_dict()
 
+def analyze_monthly_delays(df):
+    """Calculate average departure and arrival delays by month."""
+
+    # Exclude cancelled flights
+    completed_flights = df[df["cancelled"] == 0].copy()
+
+    # Convert flight date into a value
+    completed_flights["flight_date"] = pd.to_datetime(
+        completed_flights["flight_date"]
+    )
+
+    # Extract month
+    completed_flights["month"] = (
+        completed_flights["flight_date"].dt.month
+    )
+
+    # Calculate monthly departure delays
+    monthly_departure = completed_flights.groupby("month")[
+        "departure_delay_minutes"
+    ].mean()
+
+    # Excludes diverted flights from arrival
+    arrival_flights = completed_flights[
+        completed_flights["diverted"] == 0
+    ]
+
+    monthly_arrival = arrival_flights.groupby("month")[
+        "arrival_delay_minutes"
+    ].mean()
+
+    return {
+        "departure": monthly_departure.round(2).to_dict(),
+        "arrival": monthly_arrival.round(2).to_dict()
+    }
+
 def get_delay_summary(df):
     """Combine all delay analysis results into one summary."""
 
     summary = {
         "average_delays": calculate_average_delays(df),
         "delay_causes": analyze_delay_causes(df),
-        "delay_durations": analyze_delay_durations(df)
+        "delay_durations": analyze_delay_durations(df),
+        "monthly_delays": analyze_monthly_delays(df)
     }
 
     return summary
