@@ -6,6 +6,8 @@ from analysis.delay_analysis import load_flights, get_delay_summary
 
 from analysis.airline_comparison import calculate_airline_stats
 
+from analysis.departure_time_analysis import median_delay_by_min
+
 
 app = FastAPI(title="Flight Delay Explorer API")
 
@@ -82,3 +84,10 @@ def get_airlines():
         .round(2)
         .to_dict(orient="records")
     )
+
+@app.get("/analysis/departure-time")
+def get_departure_time():
+    """Return the median departure delay at each scheduled departure time."""
+
+    df = load_flights()
+    return median_delay_by_min(df)
