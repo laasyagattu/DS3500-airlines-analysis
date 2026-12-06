@@ -187,3 +187,17 @@ def get_route_directions(origin: str, dest: str,
         )
 
     return directions
+@app.get("/analysis/airports")
+def get_airports():
+    """Return flight counts by origin airport."""
+
+    df = load_flights()
+
+    airport_stats = (
+        df.groupby("origin_airport")
+        .size()
+        .reset_index(name="flight_count")
+        .sort_values("flight_count", ascending=False)
+    )
+
+    return airport_stats.to_dict(orient="records")
