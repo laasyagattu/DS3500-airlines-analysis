@@ -37,14 +37,10 @@ def calculate_average_delays(df):
     ].mean()
 
     return {
-        "average_departure_delay": round(average_departure, 2),
-        "average_arrival_delay": round(average_arrival, 2),
-        "departure_flights": completed_flights[
-            "departure_delay_minutes"
-        ].count(),
-        "arrival_flights": arrival_flights[
-            "arrival_delay_minutes"
-        ].count()
+        "average_departure_delay": float(round(average_departure, 2)),
+        "average_arrival_delay": float(round(average_arrival, 2)),
+        "departure_flights": int(len(completed_flights)),
+        "arrival_flights": int(len(arrival_flights))
     }
 
 def analyze_delay_causes(df):
