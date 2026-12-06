@@ -84,10 +84,3 @@ def get_airlines():
         .round(2)
         .to_dict(orient="records")
     )
-
-@app.get("/analysis/departure-time")
-def get_departure_time():
-    """Return the median departure delay at each scheduled departure time."""
-
-    df = load_flights()
-    return median_delay_by_min(df)
