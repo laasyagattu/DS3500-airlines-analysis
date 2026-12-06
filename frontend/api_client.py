@@ -1,19 +1,21 @@
-"""Client for requesting data from the Flight Delay API."""
+import logging
 
 import requests
 
+logger = logging.getLogger(__name__)
 
 API_URL = "http://127.0.0.1:8000"
 
 
 def fetch_records(endpoint, params=None):
-    """Fetch records from the Flight Delay API."""
-
     response = requests.get(
         f"{API_URL}{endpoint}",
-        params=params
+        params=params,
+        timeout=10
     )
-
     response.raise_for_status()
+    records = response.json()
 
-    return response.json()
+    logger.debug(f"Fetched {endpoint}: rows={len(records)}")
+
+    return records
