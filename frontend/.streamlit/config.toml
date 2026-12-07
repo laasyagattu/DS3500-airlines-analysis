@@ -1,0 +1,7 @@
+[theme]
+base = "dark"
+primaryColor = "#4C8DF6"              # brighter blue so it stands out on dark backgrounds
+backgroundColor = "#0E1726"           # deep night-sky navy
+secondaryBackgroundColor = "#16233A"  # sidebar, inputs, cards
+textColor = "#E6EDF5"                 # soft off-white, easier on the eyes than pure white
+font = "serif"

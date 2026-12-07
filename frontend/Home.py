@@ -4,54 +4,79 @@ import streamlit as st
 
 from api_client import fetch_records
 
-logging.basicConfig(
-    level=logging.DEBUG,
-    format="%(asctime)s %(levelname)-8s %(name)s — %(message)s",
-    datefmt="%H:%M:%S",
-)
-logger = logging.getLogger(__name__)
-
 st.set_page_config(
-    page_title="Flight Delay Explorer",
+    page_title="Flight Delays Explorer",
     page_icon="✈️",
     layout="wide",
 )
 
-st.title("Flight Delay and Cancellation Explorer")
-st.write(
-    "Explore flight data to find airlines, routes, and departure "
-    "times with the best chance of avoiding delays and cancellations."
+FEATURES = [
+    {
+        "icon": "🛫",
+        "title": "Airline Comparison",
+        "description": "Compare airlines by how often their flights arrive late and how often they're cancelled.",
+        "page": "pages/1_Airline_Comparison.py",
+    },
+    {
+        "icon": "🗺️",
+        "title": "Route Explorer",
+        "description": "Find the routes between major hubs with the most frequent delays and cancellations.",
+        "page": "pages/2_Route_Explorer.py",
+    },
+    {
+        "icon": "⏱️",
+        "title": "Delay Analysis",
+        "description": "Explore how long delays last and what causes them, from weather to late aircraft.",
+        "page": "pages/3_Delay_Analysis.py",
+    },
+    {
+        "icon": "📍",
+        "title": "Major Airport Map",
+        "description": "See each of the eight hub airports on a map, sized by flight volume and colored by delay rate.",
+        "page": "pages/4_Major_Airport_Map.py",
+    },
+]
+
+
+def feature_card(feature):
+    """Render one feature card with a link to its page."""
+    with st.container(border=True):
+        st.markdown(f"### {feature['icon']} {feature['title']}")
+        st.write(feature["description"])
+        st.page_link(feature["page"], label=f"Open {feature['title']} →", use_container_width=True)
+
+
+# Header
+st.title("✈️ Flight Delays Explorer")
+st.markdown(
+    "Explore on-time performance for 2025 flights between the eight busiest US airports: "
+    "which airlines, routes, and times of day see the most delays, and why."
 )
-
-st.header("Project Overview")
-
-st.markdown("""
-Use the navigation pages to explore four areas of flight performance:
-
-- **Airline Comparison:** Compare delay and cancellation performance.
-- **Route Explorer:** Investigate delays across different routes.
-- **Departure Time:** Explore how departure times affect delays.
-- **Delay Analysis:** Examine delay durations and common causes.
-""")
 
 st.divider()
 
-st.header("Flight Data Summary")
+# Feature cards in a 2x2 grid
+st.subheader("Explore the data")
 
-try:
-    records = fetch_records("/analysis/summary")
-except requests.RequestException as error:
-    logger.warning(f"Cannot retrieve flight summary: {error}")
-    st.error("Cannot load flight data. Check that the API is running.")
-    st.stop()
+for row_start in range(0, len(FEATURES), 2):
+    columns = st.columns(2)
+    for column, feature in zip(columns, FEATURES[row_start:row_start + 2]):
+        with column:
+            feature_card(feature)
 
-if not records:
-    st.info("No flight summary data is currently available.")
-else:
-    st.write("The following summary comes from our Flight Delay API.")
-    st.json(records)
-    logger.info("Displayed flight summary.")
+st.divider()
 
-st.info(
-    "Select an analysis page from the sidebar to explore the project."
-)
+# Dataset notes
+with st.expander("About the data"):
+    st.markdown(
+        """
+- **Coverage:** 314,627 flights in 2025, between Atlanta, Charlotte, Chicago O'Hare,
+  Dallas/Fort Worth, Denver, Las Vegas, Los Angeles, and Phoenix (56 routes).
+- **Late:** a flight counts as late if it arrived 15 or more minutes after schedule.
+  Cancelled and diverted flights are excluded from delay averages and shown as their own rates.
+- **Delay causes** are only reported for flights that arrived 15+ minutes late.
+- **Limits:** these results describe routes between these eight hubs only, not US aviation as a whole.
+- **Source:** U.S. Department of Transportation, Bureau of Transportation Statistics.
+  Prepared as US Flight Delays Dataset (Version 1.0.0) by Analytics Engineering.
+        """
+    )
