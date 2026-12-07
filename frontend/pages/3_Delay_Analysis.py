@@ -16,7 +16,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-st.title("Delay Analysis")
+st.title("⏱️ Delay Analysis")
 st.write(
     "Explore average flight delays, common causes, "
     "delay durations, and monthly trends."
