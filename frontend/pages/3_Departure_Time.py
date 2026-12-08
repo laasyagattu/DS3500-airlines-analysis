@@ -2,8 +2,8 @@
 
 import logging
 
-import matplotlib.pyplot as plt
 import pandas as pd
+import plotly.graph_objects as go
 import requests
 import streamlit as st
 
@@ -11,25 +11,12 @@ from api_client import fetch_records
 
 logger = logging.getLogger(__name__)
 
+LINE_COLOR = "#C8552B"
+FILL_COLOR = "rgba(200, 85, 43, 0.25)"
+FLIGHT_COLOR = "#FFD166"
 
-def time_label(minute_of_day):
-    """Turn minutes after midnight into standard time, e.g. 385 -> 6:25 AM."""
-
-    hour, minute = minute_of_day // 60 % 24, minute_of_day % 60
-
-    if hour < 12:
-        period = "AM"
-    else:
-        period = "PM"
-
-    return f"{hour % 12 or 12}:{minute:02d} {period}"
-
-
-st.title("Departure Time Analysis")
-st.write(
-    "See how a flight's scheduled departure time relates to delays. "
-    "Choose your flight time to zoom in."
-)
+st.title("🕒 Departure Time")
+st.write("What time of day should you fly to avoid delays?")
 
 try:
     records = fetch_records("/analysis/departure-time")
@@ -42,49 +29,74 @@ if not records:
     st.info("No departure time data is available.")
 else:
     points = pd.DataFrame(records)
+    points["scheduled_time"] = pd.to_datetime(points["minute_of_day"], unit="m")
 
-    choice = st.selectbox(
-        "What time is your flight?",
-        options=["Whole day"] + points["time"].tolist()
+    st.subheader("Median departure delay by scheduled time")
+    st.caption(
+        "Each point is one scheduled departure time. Below the dashed line, flights "
+        "usually left early; above it, they left late. Times with fewer than 15 "
+        "flights are hidden. Hover over the line for the number of flights."
     )
 
-    fig, ax = plt.subplots(figsize=(10, 5))
+    col1, col2 = st.columns(2)
+    with col1:
+        choice = st.selectbox(
+            "What time is your flight?",
+            options=["Whole day"] + points["time"].tolist()
+        )
 
-    ax.plot(points["minute_of_day"], points["median_delay"])
-    ax.axhline(0, color="gray", linestyle="--")
+    fig = go.Figure()
 
-    # Whole day: labels every 2 hours. Your flight: zoom to 1 hour either side, labels every 15 minutes
+    fig.add_trace(go.Scatter(
+        x=points["scheduled_time"],
+        y=points["median_delay"],
+        mode="lines",
+        line=dict(width=2.5, color=LINE_COLOR),
+        fill="tozeroy",
+        fillcolor=FILL_COLOR,
+        customdata=points[["time", "flights"]],
+        hovertemplate=(
+            "<b>%{customdata[0]}</b><br>"
+            "Median delay: %{y} min<br>"
+            "Flights: %{customdata[1]}<extra></extra>"
+        ),
+        name="Median delay"
+    ))
+
+    fig.add_hline(y=0, line_dash="dash", line_color="gray", opacity=0.6)
+
     if choice == "Whole day":
-        start, end, step = 0, 1440, 120
+        fig.update_xaxes(tickformat="%-I %p", dtick=2 * 60 * 60 * 1000)
     else:
         my_flight = points[points["time"] == choice].iloc[0]
-        my_minute = int(my_flight["minute_of_day"])
+        my_time = my_flight["scheduled_time"]
+        start = my_time - pd.Timedelta(hours=1)
+        end = my_time + pd.Timedelta(hours=1)
 
-        start = max(my_minute - 60, 0)
-        end = min(my_minute + 60, 1440)
-        step = 15
+        fig.add_vline(x=my_time, line_dash="dot", line_color=FLIGHT_COLOR)
+        fig.add_trace(go.Scatter(
+            x=[my_time],
+            y=[my_flight["median_delay"]],
+            mode="markers",
+            marker=dict(size=18, color=FLIGHT_COLOR, symbol="star"),
+            hovertemplate=f"<b>Your flight: {choice}</b><br>Median delay: %{{y}} min<extra></extra>",
+            name="Your flight"
+        ))
 
-        ax.axvline(my_minute, color="red", linestyle=":")
-        ax.scatter(my_minute, my_flight["median_delay"], color="red", s=100, zorder=3, label="Your flight")
-        ax.legend()
+        fig.update_xaxes(range=[start, end], tickformat="%-I:%M %p", dtick=15 * 60 * 1000)
 
-        visible = points[points["minute_of_day"].between(start, end)]
-        ax.set_ylim(visible["median_delay"].min() - 2, visible["median_delay"].max() + 2)
+        visible = points[points["scheduled_time"].between(start, end)]
+        fig.update_yaxes(range=[visible["median_delay"].min() - 2, visible["median_delay"].max() + 2])
 
-    first_tick = (start + step - 1) // step * step
-    ticks = list(range(first_tick, end + 1, step))
+    fig.update_layout(
+        xaxis_title="Scheduled departure time",
+        yaxis_title="Median departure delay (min)",
+        showlegend=False,
+        height=450,
+        margin=dict(t=20, l=10, r=10, b=10)
+    )
+    fig.update_xaxes(showgrid=False)
 
-    ax.set_xlim(start, end)
-    ax.set_xticks(ticks)
-    ax.set_xticklabels([time_label(tick) for tick in ticks])
-
-    ax.set_title("Median Departure Delay by Scheduled Departure Time")
-    ax.set_xlabel("Scheduled Departure Time")
-    ax.set_ylabel("Median Departure Delay (Minutes)")
-    ax.tick_params(axis="x", rotation=30)
-
-    fig.tight_layout()
-    st.pyplot(fig)
-    plt.close(fig)
+    st.plotly_chart(fig, use_container_width=True)
 
     logger.info(f"Displayed departure times: choice={choice}")
