@@ -7,7 +7,7 @@ import streamlit as st
 
 from api_client import fetch_records
 
-st.title("Airline Comparison")
+st.title("🛫 Airline Comparison")
 
 st.write(
     "Compare arrival delay rates and cancellation rates "

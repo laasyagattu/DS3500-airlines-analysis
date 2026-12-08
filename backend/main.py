@@ -1,10 +1,17 @@
 """FastAPI backend for the Flight Delay Explorer"""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 
 from analysis.delay_analysis import load_flights, get_delay_summary
 
 from analysis.airline_comparison import calculate_airline_stats
+
+from analysis.departure_time_analysis import median_delay_by_min
+
+from analysis.route_analysis import (
+    MIN_FLIGHTS, RouteQueryError, filter_flights, route_directions,
+    route_matrix, route_stats, route_trend, worst_routes,
+)
 
 
 app = FastAPI(title="Flight Delay Explorer API")
@@ -83,6 +90,105 @@ def get_airlines():
         .to_dict(orient="records")
     )
 
+
+# Route explorer
+# Every route endpoint takes the same optional filters:
+#   start_date, end_date: YYYY-MM-DD (inclusive)
+#   airlines: comma-separated airline codes, e.g. "AA,DL"
+# Invalid input returns a 400 with a message saying what was wrong.
+
+def load_route_flights(start_date, end_date, airlines):
+    """Load flights and apply the shared route filters."""
+    try:
+        return filter_flights(load_flights(), start_date, end_date, airlines)
+    except RouteQueryError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+def run_route_query(function, *args, **kwargs):
+    """Call a route analysis function, turning bad input into a 400."""
+    try:
+        return function(*args, **kwargs)
+    except RouteQueryError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.get("/analysis/routes")
+def get_routes(start_date: str | None = None, end_date: str | None = None,
+               airlines: str | None = None):
+    """Return flight counts, late rate, cancellation rate and average delay
+    for every route."""
+
+    df = load_route_flights(start_date, end_date, airlines)
+    return route_stats(df)
+
+
+@app.get("/analysis/routes/matrix")
+def get_route_matrix(metric: str = "late_rate",
+                     start_date: str | None = None,
+                     end_date: str | None = None,
+                     airlines: str | None = None):
+    """Return origin x destination cells for the route heatmap.
+
+    metric: late_rate, cancellation_rate or avg_arrival_delay.
+    """
+
+    df = load_route_flights(start_date, end_date, airlines)
+    return run_route_query(route_matrix, df, metric)
+
+
+@app.get("/analysis/routes/worst")
+def get_worst_routes(metric: str = "late_rate",
+                     limit: int = Query(10, ge=1, le=56),
+                     min_flights: int = Query(MIN_FLIGHTS, ge=0),
+                     start_date: str | None = None,
+                     end_date: str | None = None,
+                     airlines: str | None = None):
+    """Return the routes with the highest late rate, cancellation rate or
+    average delay. Routes with fewer than min_flights flights are skipped."""
+
+    df = load_route_flights(start_date, end_date, airlines)
+    return run_route_query(worst_routes, df, metric, limit, min_flights)
+
+
+@app.get("/analysis/routes/{origin}/{dest}/trend")
+def get_route_trend(origin: str, dest: str,
+                    start_date: str | None = None,
+                    end_date: str | None = None,
+                    airlines: str | None = None):
+    """Return monthly metrics for one route, e.g. /analysis/routes/ATL/DEN/trend."""
+
+    df = load_route_flights(start_date, end_date, airlines)
+    trend = run_route_query(route_trend, df, origin, dest)
+
+    if not trend:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No flights from {origin.upper()} to {dest.upper()} "
+                   "match these filters",
+        )
+
+    return trend
+
+
+@app.get("/analysis/routes/{origin}/{dest}/directions")
+def get_route_directions(origin: str, dest: str,
+                         start_date: str | None = None,
+                         end_date: str | None = None,
+                         airlines: str | None = None):
+    """Compare both directions of a route, e.g. ATL -> DEN and DEN -> ATL."""
+
+    df = load_route_flights(start_date, end_date, airlines)
+    directions = run_route_query(route_directions, df, origin, dest)
+
+    if not directions:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No flights between {origin.upper()} and {dest.upper()} "
+                   "match these filters",
+        )
+
+    return directions
 @app.get("/analysis/airports")
 def get_airports():
     """Return flight counts by origin airport."""
@@ -97,3 +203,10 @@ def get_airports():
     )
 
     return airport_stats.to_dict(orient="records")
+
+@app.get("/analysis/departure-time")
+def get_departure_time():
+   """Return the median departure delay at each scheduled departure time."""
+
+   df = load_flights()
+   return median_delay_by_min(df)
