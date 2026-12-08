@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 LINE_COLOR = "#C8552B"
 FILL_COLOR = "rgba(200, 85, 43, 0.25)"
-FLIGHT_COLOR = "#FFD166"
+FLIGHT_COLOR = "#FFFFFF"
 
 st.title("🕒 Departure Time")
 st.write("What time of day should you fly to avoid delays?")
@@ -31,7 +31,7 @@ else:
     points = pd.DataFrame(records)
     points["scheduled_time"] = pd.to_datetime(points["minute_of_day"], unit="m")
 
-    st.subheader("Median departure delay by scheduled time")
+    st.subheader("Departure time by median delay in minutes")
     st.caption(
         "Each point is one scheduled departure time. Below the dashed line, flights "
         "usually left early; above it, they left late. Times with fewer than 15 "
@@ -40,10 +40,11 @@ else:
 
     col1, col2 = st.columns(2)
     with col1:
-        choice = st.selectbox(
-            "What time is your flight?",
-            options=["Whole day"] + points["time"].tolist()
-        )
+        with st.container(border=True):
+            choice = st.selectbox(
+                "**What time is your flight?**",
+                options=["Whole day"] + points["time"].tolist()
+            )
 
     fig = go.Figure()
 
@@ -73,20 +74,42 @@ else:
         start = my_time - pd.Timedelta(hours=1)
         end = my_time + pd.Timedelta(hours=1)
 
-        fig.add_vline(x=my_time, line_dash="dot", line_color=FLIGHT_COLOR)
+        fig.add_vrect(
+            x0=my_time - pd.Timedelta(minutes=10),
+            x1=my_time + pd.Timedelta(minutes=10),
+            fillcolor=FLIGHT_COLOR,
+            opacity=0.08,
+            line_width=0
+        )
+        fig.add_vline(x=my_time, line_color=FLIGHT_COLOR, line_width=1, opacity=0.7)
+
         fig.add_trace(go.Scatter(
             x=[my_time],
             y=[my_flight["median_delay"]],
             mode="markers",
-            marker=dict(size=18, color=FLIGHT_COLOR, symbol="star"),
+            marker=dict(size=14, color=FLIGHT_COLOR, line=dict(width=3, color=LINE_COLOR)),
             hovertemplate=f"<b>Your flight: {choice}</b><br>Median delay: %{{y}} min<extra></extra>",
             name="Your flight"
         ))
 
+        fig.add_annotation(
+            x=my_time,
+            y=my_flight["median_delay"],
+            text=f"<b>Your flight</b><br>{choice} · {my_flight['median_delay']:.0f} min",
+            showarrow=True,
+            arrowhead=0,
+            arrowcolor=FLIGHT_COLOR,
+            ax=0,
+            ay=-50,
+            font=dict(color=FLIGHT_COLOR, size=13),
+            bgcolor="rgba(0, 0, 0, 0.5)",
+            borderpad=6
+        )
+
         fig.update_xaxes(range=[start, end], tickformat="%-I:%M %p", dtick=15 * 60 * 1000)
 
         visible = points[points["scheduled_time"].between(start, end)]
-        fig.update_yaxes(range=[visible["median_delay"].min() - 2, visible["median_delay"].max() + 2])
+        fig.update_yaxes(range=[visible["median_delay"].min() - 3, visible["median_delay"].max() + 8])
 
     fig.update_layout(
         xaxis_title="Scheduled departure time",
