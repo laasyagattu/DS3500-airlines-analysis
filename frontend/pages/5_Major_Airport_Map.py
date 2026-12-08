@@ -8,7 +8,7 @@ import streamlit as st
 from api_client import fetch_records
 
 st.title("📍 Major Airport Map")
-st.write("Explore the eight origin airports in our flight dataset. Larger circles represent more flights.")
+st.write("Which of the eight major US airports have the highest flight volumes?")
 
 # Get airport flight counts from the backend
 try:
