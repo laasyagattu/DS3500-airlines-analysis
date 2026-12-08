@@ -9,13 +9,19 @@ from api_client import fetch_records
 
 st.title("🛫 Airline Comparison")
 
-st.write(
-    "Compare arrival delay rates and cancellation rates "
-    "across airlines."
-)
+st.write("Which airlines have the highest arrival delay and cancellation rates?")
 
 try:
     airlines = pd.DataFrame(fetch_records("/analysis/airlines"))
+    min_flights = st.number_input(
+        "Minimum number of flights",
+        min_value=0,
+        max_value=200000,
+        value=0,
+        step=1000
+    )
+
+    airlines = airlines[airlines["total_flights"] >= min_flights]
 
     # Arrival delay rate chart
     delay_data = airlines.sort_values(
