@@ -6,6 +6,8 @@ from analysis.delay_analysis import load_flights, get_delay_summary
 
 from analysis.airline_comparison import calculate_airline_stats
 
+from analysis.departure_time_analysis import median_delay_by_min
+
 from analysis.route_analysis import (
     MIN_FLIGHTS, RouteQueryError, filter_flights, route_directions,
     route_matrix, route_stats, route_trend, worst_routes,
@@ -201,3 +203,10 @@ def get_airports():
     )
 
     return airport_stats.to_dict(orient="records")
+
+@app.get("/analysis/departure-time")
+def get_departure_time():
+   """Return the median departure delay at each scheduled departure time."""
+
+   df = load_flights()
+   return median_delay_by_min(df)
