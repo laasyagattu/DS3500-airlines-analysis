@@ -30,10 +30,16 @@ FEATURES = [
         "page": "pages/3_Delay_Analysis.py",
     },
     {
+        "icon": "⏱️",
+        "title": "Departure Time Analysis",
+        "description": "See how a flight's scheduled departure time relates to delays based on your specific flight time.",
+        "page": "pages/4_Departure_Time_Analysis.py",
+    },
+    {
         "icon": "📍",
         "title": "Major Airport Map",
         "description": "See each of the eight hub airports on a map, sized by flight volume and colored by delay rate.",
-        "page": "pages/4_Major_Airport_Map.py",
+        "page": "pages/5_Major_Airport_Map.py",
     },
 ]
 
