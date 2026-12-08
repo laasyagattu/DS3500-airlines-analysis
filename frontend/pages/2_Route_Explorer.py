@@ -10,8 +10,13 @@ import streamlit as st
 from api_client import fetch_records
 
 
-st.set_page_config(page_title="Route Explorer", layout="wide")
+st.title("🗺️ Route Explorer")
+st.write(
+    "Which routes between the eight busiest US airports have the most "
+    "delays and cancellations?"
+)
 
+# Sidebar filters 
 METRICS = {
     "late_rate": "Late arrival rate (%)",
     "cancellation_rate": "Cancellation rate (%)",
@@ -19,38 +24,6 @@ METRICS = {
 }
 
 FIRST_DAY, LAST_DAY = date(2025, 1, 1), date(2025, 12, 31)
-
-
-@st.cache_data(ttl=600, show_spinner=False)
-def get(endpoint, params=None):
-    """Fetch from the API. Returns (data, error message)."""
-    try:
-        return fetch_records(endpoint, params), None
-    except requests.HTTPError as error:
-        try:
-            detail = error.response.json().get("detail", str(error))
-        except ValueError:
-            detail = str(error)
-        return None, f"The API rejected the request: {detail}"
-    except requests.ConnectionError:
-        return None, ("Can't reach the API. Start it with "
-                      "`uvicorn backend.main:app --reload` from the repo root.")
-
-
-def show_error(error):
-    st.error(error)
-    st.stop()
-
-
-# Header 
-
-st.title("Route Explorer")
-st.write(
-    "Which routes between the eight busiest US airports have the most "
-    "delays and cancellations?"
-)
-
-# Sidebar filters 
 
 with st.sidebar:
     st.header("Filters")
@@ -60,7 +33,7 @@ with st.sidebar:
         min_value=FIRST_DAY, max_value=LAST_DAY,
     )
 
-    airline_data, _ = get("/analysis/airlines")
+    airline_data = fetch_records("/analysis/airlines")
     airline_codes = sorted(row["airline_code"] for row in airline_data or [])
     airlines = st.multiselect("Airlines (all if empty)", airline_codes)
 
@@ -80,16 +53,22 @@ if airlines:
 
 metric_label = METRICS[metric]
 
-# Heatmap 
+# Heatmap
 
 st.subheader(f"{metric_label} by route")
 st.caption("Rows are where flights leave from, columns are where they land. "
            "Hover over a cell for the number of flights.")
 
-with st.spinner("Loading routes..."):
-    matrix, error = get("/analysis/routes/matrix", {**filters, "metric": metric})
-if error:
-    show_error(error)
+try:
+    with st.spinner("Loading routes..."):
+        matrix = fetch_records("/analysis/routes/matrix", {**filters, "metric": metric})
+except requests.ConnectionError:
+    st.error("Can't reach the API. Start the backend with "
+             "`uvicorn api.main:app --reload` from the `backend/` folder.")
+    st.stop()
+except requests.HTTPError as error:
+    st.error(f"The API rejected the request: {error}")
+    st.stop()
 
 cells = pd.DataFrame(matrix["cells"])
 
@@ -137,11 +116,13 @@ min_flights = col_min.number_input(
     help="Hides routes with too few flights for a fair comparison.",
 )
 
-worst, error = get("/analysis/routes/worst", {
-    **filters, "metric": metric, "limit": limit, "min_flights": min_flights,
-})
-if error:
-    show_error(error)
+try:
+    worst = fetch_records("/analysis/routes/worst", {
+        **filters, "metric": metric, "limit": limit, "min_flights": min_flights,
+    })
+except requests.RequestException as error:
+    st.error(f"Couldn't load the worst routes: {error}")
+    st.stop()
 
 if not worst:
     st.warning("No routes have that many flights with these filters. "
@@ -188,9 +169,10 @@ origin = col_origin.selectbox("From", airports, index=0)
 dest_choices = [code for code in airports if code != origin]
 dest = col_dest.selectbox("To", dest_choices, index=0)
 
-directions, error = get(f"/analysis/routes/{origin}/{dest}/directions", filters)
-if error:
-    st.warning(error)
+try:
+    directions = fetch_records(f"/analysis/routes/{origin}/{dest}/directions", filters)
+except requests.RequestException as error:
+    st.warning(f"Couldn't load both directions for this route: {error}")
 else:
     st.markdown("**Both directions compared**")
     columns = st.columns(len(directions))
@@ -204,9 +186,10 @@ else:
         column.caption(f"{row['total_flights']:,} flights · "
                        f"{row['cancellation_rate']:.2f}% cancelled")
 
-trend, error = get(f"/analysis/routes/{origin}/{dest}/trend", filters)
-if error:
-    st.warning(error)
+try:
+    trend = fetch_records(f"/analysis/routes/{origin}/{dest}/trend", filters)
+except requests.RequestException as error:
+    st.warning(f"Couldn't load the monthly trend for this route: {error}")
 else:
     trend_df = pd.DataFrame(trend)
     line = alt.Chart(trend_df).mark_line(point=True, color="#d9480f").encode(
