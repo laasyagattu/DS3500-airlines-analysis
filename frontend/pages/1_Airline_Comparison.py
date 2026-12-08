@@ -9,10 +9,7 @@ from api_client import fetch_records
 
 st.title("🛫 Airline Comparison")
 
-st.write(
-    "Compare arrival delay rates and cancellation rates "
-    "across airlines."
-)
+st.write("Which airlines have the highest arrival delay and cancellation rates?")
 
 try:
     airlines = pd.DataFrame(fetch_records("/analysis/airlines"))
