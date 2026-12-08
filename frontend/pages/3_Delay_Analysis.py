@@ -20,8 +20,7 @@ logger = logging.getLogger(__name__)
 st.title("⏱️ Delay Analysis")
 
 st.write(
-    "Which airline, route, and departure time give me "
-    "the best chance of avoiding flight delays and cancellations?"
+    "Which airline, route, and departure time give me the best chance of avoiding flight delays and cancellations?"
 )
 
 # 1. Average Flight Delays
