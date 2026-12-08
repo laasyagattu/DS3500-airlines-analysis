@@ -32,6 +32,15 @@ try:
     airports["longitude"] = airports["origin_airport"].map(
         lambda airport: coordinates[airport][1]
     )
+    # Select an airport to highlight
+    selected_airport = st.selectbox(
+        "Search for an airport",
+        airports["origin_airport"].tolist()
+    )
+
+    selected_data = airports[
+        airports["origin_airport"] == selected_airport
+    ]
 
     # Create interactive airport map
     airport_map = alt.Chart(airports).mark_circle(
@@ -63,6 +72,23 @@ try:
         type="albersUsa"
     )
 
+    # Highlight the selected airport
+    highlight = alt.Chart(selected_data).mark_circle(
+        size=1500,
+        color="orange",
+        stroke="black",
+        strokeWidth=2
+    ).encode(
+        longitude="longitude:Q",
+        latitude="latitude:Q",
+        tooltip=[
+            alt.Tooltip("origin_airport:N", title="Selected Airport"),
+            alt.Tooltip("flight_count:Q", title="Total Flights", format=",")
+        ]
+    ).project(
+        type="albersUsa"
+    )
+
     # Add a map background
     us_map = alt.topo_feature(
         "https://cdn.jsdelivr.net/npm/vega-datasets@v1.29.0/data/us-10m.json",
@@ -86,9 +112,31 @@ try:
         height=450
     )
 
-    final_map = background + airport_map
+    final_map = background + airport_map + highlight
 
     st.altair_chart(final_map, use_container_width=True)
+    # Display statistics for the selected airport
+    airport_info = selected_data.iloc[0]
+
+    st.subheader(f"{selected_airport} Airport Statistics")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric(
+            "Total Flights",
+            f"{airport_info['flight_count']:,}"
+        )
+
+    with col2:
+        flight_share = (
+            airport_info["flight_count"] / airports["flight_count"].sum()
+        ) * 100
+
+        st.metric(
+            "Share of Dataset Flights",
+            f"{flight_share:.1f}%"
+        )
     st.subheader("Airport Flight Counts")
     st.dataframe(
         airports[["origin_airport", "flight_count"]].rename(
