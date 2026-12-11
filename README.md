@@ -64,6 +64,20 @@ flight-delays-app/
 
 ## Getting Started
 
+### SQLite Database Setup
+
+The Airline Comparison and Major Airport Map features use a SQLite database.
+
+1. Download the `flight-delays-v1.0.0.sqlite` database.
+2. Place the file in the project's `data/` directory.
+3. Make sure the filename is exactly `flight-delays-v1.0.0.sqlite`.
+
+The SQLite database is not committed to the repository, so each user must download it separately.
+
+**Download source:** https://www.analyticsengineering.com/datasets/flight-delays
+
+Select the SQLite database download (`flight-delays-v1.0.0.sqlite`).
+
 ### Backend
 
 ```bash
@@ -85,11 +99,32 @@ pip install -r requirements.txt
 streamlit run Home.py
 ```
 
+### Caching
+
+The Streamlit frontend uses `st.cache_data` in `frontend/api_client.py` to cache API responses for 5 minutes (300 seconds). Cached responses are reused when the same endpoint and query parameters are requested again, reducing repeated HTTP requests to the FastAPI backend. Requests with different endpoints or parameters receive separate cache entries. The time-to-live (TTL) ensures cached data expires and can be refreshed.
+
 ### Running Tests
 
 ```bash
-cd backend
-pytest
+python -m pytest -v
+```
+### Sean's Feature Tests
+
+The following tests cover the Airline Comparison and Major Airport Map features:
+
+**Airline Comparison (`tests/test_airline_comparison.py`)**
+- `test_calculates_airline_flight_counts_and_rates`: Checks airline flight counts, delay rates, and cancellation rates.
+- `test_delay_threshold_is_greater_than_15_minutes`: Verifies that flights delayed by more than 15 minutes are counted as delayed.
+- `test_does_not_modify_original_dataframe`: Checks that the calculation doesn't change the original dataset.
+- `test_handles_empty_dataframe`: Checks that the function handles an empty dataset.
+
+**Major Airport Map (`tests/test_airport_map.py`)**
+- `test_airport_endpoint_returns_flight_counts`: Checks that the airport API endpoint returns flight counts in the expected format.
+
+Run these tests from the project root with:
+
+```bash
+python -m pytest tests/test_airline_comparison.py tests/test_airport_map.py -v
 ```
 
 ## Team
@@ -97,6 +132,7 @@ pytest
 | Feature | Owner |
 | --- | --- |
 | Airline Comparison | Sean |
+| Major Airport Map | Sean |
 | Route Explorer | Laasya |
 | Departure Time Analysis | Elesa |
 | Delay Analysis | Dan |
