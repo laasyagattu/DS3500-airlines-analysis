@@ -1,5 +1,11 @@
 """FastAPI backend for the Flight Delay Explorer"""
 
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+import pandas as pd
+
 from fastapi import FastAPI, HTTPException, Query
 
 from analysis.delay_analysis import load_flights, get_delay_summary
@@ -15,6 +21,17 @@ from analysis.route_analysis import (
 
 
 app = FastAPI(title="Flight Delay Explorer API")
+
+FEATURE_DATABASE = (
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "flight-delays-v1.0.0.sqlite"
+)
+
+def query_feature_database(query):
+    """Run a query against the SQLite database for Sean's features."""
+    with closing(sqlite3.connect(FEATURE_DATABASE)) as connection:
+        return pd.read_sql_query(query, connection)
 
 
 @app.get("/")
@@ -80,7 +97,7 @@ def get_monthly():
 def get_airlines():
     """Return airline delay and cancellation statistics."""
 
-    df = load_flights()
+    df = query_feature_database("""SELECT flight_id, airline_code, arrival_delay_minutes, cancelled FROM flights""")
     airline_stats = calculate_airline_stats(df)
 
     return (
@@ -189,19 +206,16 @@ def get_route_directions(origin: str, dest: str,
         )
 
     return directions
+
 @app.get("/analysis/airports")
 def get_airports():
-    """Return flight counts by origin airport."""
-
-    df = load_flights()
-
-    airport_stats = (
-        df.groupby("origin_airport")
-        .size()
-        .reset_index(name="flight_count")
-        .sort_values("flight_count", ascending=False)
-    )
-
+    """Return flight counts by origin airport using SQLite."""
+    airport_stats = query_feature_database("""
+        SELECT origin_airport, COUNT(*) AS flight_count
+        FROM flights
+        GROUP BY origin_airport
+        ORDER BY flight_count DESC
+    """)
     return airport_stats.to_dict(orient="records")
 
 @app.get("/analysis/departure-time")

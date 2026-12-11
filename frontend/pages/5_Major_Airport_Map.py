@@ -14,6 +14,10 @@ st.write("Which of the eight major US airports have the highest flight volumes?"
 try:
     airports = pd.DataFrame(fetch_records("/analysis/airports"))
 
+    if airports.empty:
+        st.warning("No airport data is available.")
+        st.stop()
+
     # Add geographic coordinates for each airport
     coordinates = {
         "LAX": (33.9416, -118.4085),
@@ -27,16 +31,25 @@ try:
     }
 
     airports["latitude"] = airports["origin_airport"].map(
-        lambda airport: coordinates[airport][0]
+        lambda airport: coordinates.get(airport, (None, None))[0]
     )
+
     airports["longitude"] = airports["origin_airport"].map(
-        lambda airport: coordinates[airport][1]
+        lambda airport: coordinates.get(airport, (None, None))[1]
     )
+
+    airports = airports.dropna(subset=["latitude", "longitude"])
     # Select an airport to highlight
     selected_airport = st.selectbox(
         "Search for an airport",
         airports["origin_airport"].tolist()
     )
+
+    airports = airports.dropna(subset=["latitude", "longitude"])
+
+    if airports.empty:
+        st.warning("No supported airport locations are available to display.")
+        st.stop()
 
     selected_data = airports[
         airports["origin_airport"] == selected_airport
@@ -100,16 +113,6 @@ try:
         stroke="white"
     ).encode(
         tooltip=alt.value(None)
-    ).project(
-        type="albersUsa"
-    ).properties(
-        width=700,
-        height=450
-    ).project(
-        type="albersUsa"
-    ).properties(
-        width=700,
-        height=450
     )
 
     final_map = background + airport_map + highlight

@@ -1,12 +1,12 @@
 import logging
-
+import streamlit as st
 import requests
 
 logger = logging.getLogger(__name__)
 
 API_URL = "http://127.0.0.1:8000"
 
-
+@st.cache_data(ttl=300)
 def fetch_records(endpoint, params=None):
     response = requests.get(
         f"{API_URL}{endpoint}",
