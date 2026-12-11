@@ -1,5 +1,3 @@
-import pandas as pd
-
 def calculate_airline_stats(df):
     """
     Calculate delay and cancellation statistics for each airline.
