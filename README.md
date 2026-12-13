@@ -127,6 +127,24 @@ Run these tests from the project root with:
 python -m pytest tests/test_airline_comparison.py tests/test_airport_map.py -v
 ```
 
+### Dan's Feature Tests
+
+The following tests cover the Delay Analysis feature:
+
+**Delay Analysis (`tests/test_delay_analysis.py`)**
+
+- `test_calculate_average_delays`: Tests the calculation of average departure and arrival delays.
+- `test_analyze_delay_causes`: Checks the analysis of the most common causes of flight delays.
+- `test_analyze_delay_durations`: Verifies that flights are grouped into the correct delay duration categories.
+- `test_analyze_monthly_delays`: Tests the calculation of average departure and arrival delays by month.
+- `test_get_delay_summary`: Checks that the overall delay summary returns the expected results.
+
+Run these tests from the project root with:
+
+```bash
+python -m pytest tests/test_delay_analysis.py -v
+```
+
 ## Team
 
 | Feature | Owner |
