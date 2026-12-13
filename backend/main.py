@@ -19,6 +19,8 @@ from analysis.route_analysis import (
     route_matrix, route_stats, route_trend, worst_routes,
 )
 
+from analysis.airport_map import calculate_airport_flight_counts
+
 
 app = FastAPI(title="Flight Delay Explorer API")
 
@@ -216,12 +218,12 @@ def get_route_directions(origin: str, dest: str,
 @app.get("/analysis/airports")
 def get_airports():
     """Return flight counts by origin airport using SQLite."""
-    airport_stats = query_feature_database("""
-        SELECT origin_airport, COUNT(*) AS flight_count
+    df = query_feature_database("""
+        SELECT origin_airport
         FROM flights
-        GROUP BY origin_airport
-        ORDER BY flight_count DESC
     """)
+
+    airport_stats = calculate_airport_flight_counts(df)
     return airport_stats.to_dict(orient="records")
 
 @app.get("/analysis/departure-time")
