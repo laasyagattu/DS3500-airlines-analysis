@@ -145,6 +145,21 @@ Run these tests from the project root with:
 python -m pytest tests/test_delay_analysis.py -v
 ```
 
+### Elesa's Feature Tests 
+- Departure Time Analysis is a line chart where users can interact by choosing their flight time and see how many minutes it is usually delayed. This helps flyers be more informed when making travel plans. 
+The following tests cover the Departure Time Analysis feature:
+
+**Departure Time Analysis (`tests/test_departure_analysis.py`)**
+
+- `test_format_time`: Checks that minutes since midnight convert to 12-hour time, including 12:00 AM, 12:00 PM, 5:45 AM, and 5:45 PM.
+- `test_clean_flights`: Checks that cancelled flights and missing delays are removed. 
+- `test_hides_times_less_than_min`: Checks that departure times with fewer than 15 flights are hidden from the chart.
+
+Run these tests from the project root with:
+
+```bash
+python -m pytest tests/test_departure_analysis.py -v
+```
 ## Team
 
 | Feature | Owner |
