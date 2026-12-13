@@ -43,7 +43,7 @@ def home():
 def get_summary():
     """Return average flight delays and flight counts."""
 
-    df = load_flights()
+    df = query_feature_database("SELECT * FROM flights")
     summary = get_delay_summary(df)
 
     return summary
@@ -53,7 +53,7 @@ def get_summary():
 def get_causes():
     """Return the most common causes of flight delays."""
 
-    df = load_flights()
+    df = query_feature_database("SELECT * FROM flights")
     summary = get_delay_summary(df)
 
     return [
@@ -66,7 +66,7 @@ def get_causes():
 def get_durations():
     """Return flight counts grouped by delay duration."""
 
-    df = load_flights()
+    df = query_feature_database("SELECT * FROM flights")
     summary = get_delay_summary(df)
 
     return [
@@ -79,7 +79,7 @@ def get_durations():
 def get_monthly():
     """Return average departure and arrival delays by month."""
 
-    df = load_flights()
+    df = query_feature_database("SELECT * FROM flights")
     summary = get_delay_summary(df)
 
     monthly = summary["monthly_delays"]
