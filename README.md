@@ -1,65 +1,58 @@
+# Flight Delays Explorer
+
+A Streamlit app for exploring delays and cancellations on 2025 US flights between the eight busiest airports (ATL, CLT, DEN, DFW, LAS, LAX, ORD, PHX): 314,627 flights on 56 routes.
+
+The Streamlit frontend sends HTTP requests to a FastAPI backend. The backend queries a SQLite database, runs each feature's analysis, and returns JSON for the frontend to chart.
+
+| Feature | What it does | Owner |
+| --- | --- | --- |
+| Airline Comparison | Compares airlines by late-arrival and cancellation rates | Sean |
+| Major Airport Map | Maps the eight airports, sized by number of flights | Sean |
+| Route Explorer | Finds the routes with the most delays and cancellations | Laasya |
+| Delay Analysis | Shows average delays, delay causes, delay lengths and monthly trends | Dan |
+| Departure Time Analysis | Shows the typical departure delay at each time of day | Elesa |
+
 ## Repository Structure
 
 ```
-flight-delays-app/
+DS3500-airlines-analysis/
 ├── README.md
 ├── .gitignore
 │
-├── backend/
-│   ├── requirements.txt
-│   ├── data/
-│   │   ├── raw/                    # Source CSVs (not committed)
-│   │   ├── sample/                 # Small sample CSVs for quick setup
-│   │   └── flights.db              # Built by load script (not committed)
-│   │
-│   ├── core/                       # Shared foundation
-│   │   ├── config.py               # DB path, cache TTL, thresholds
-│   │   ├── cleaning.py             # Data cleaning functions (MP1)
-│   │   ├── validation.py           # Input validation (MP1)
-│   │   ├── database.py             # Connection, schema, indexes (MP3)
-│   │   ├── queries.py              # Shared SQL helpers (MP3)
-│   │   ├── metrics.py              # Late rate and cancellation rate definitions
-│   │   └── cache.py                # Cache keys, TTL, invalidation
-│   │
-│   ├── api/                        # FastAPI server (MP2)
-│   │   ├── main.py                 # App setup, routers, logging, error handling
-│   │   ├── schemas.py              # Pydantic request/response models
-│   │   ├── dependencies.py         # Shared filter parsing
-│   │   └── routers/
-│   │       ├── airlines.py         # Airline comparison
-│   │       ├── routes.py           # Route explorer
-│   │       ├── departure_time.py   # Departure time analysis
-│   │       ├── delays.py           # Delay analysis
-│   │       └── admin.py            # Data loading and cache invalidation
-│   │
-│   ├── scripts/
-│   │   └── load_data.py            # Cleans raw CSVs and builds flights.db
-│   │
-│   └── tests/
-│       ├── conftest.py             # Test fixture database
-│       ├── test_cleaning.py
-│       ├── test_validation.py
-│       ├── test_cache.py
-│       ├── test_airlines.py
-│       ├── test_routes.py
-│       ├── test_departure_time.py
-│       └── test_delays.py
+├── data/                                  # Not committed
+│   └── flight-delays-v1.0.0.sqlite        # SQLite database (download separately)
 │
-└── frontend/
-    ├── requirements.txt
-    ├── Home.py                     # Landing page with summary KPIs
-    ├── api_client.py               # All HTTP requests to the backend
-    ├── config.py                   # API base URL
-    ├── components/
-    │   ├── filters.py              # Shared sidebar filters
-    │   └── errors.py               # API error display
-    ├── pages/
-    │   ├── 1_Airline_Comparison.py
-    │   ├── 2_Route_Explorer.py
-    │   ├── 3_Departure_Time.py
-    │   └── 4_Delay_Analysis.py
-    └── tests/
-        └── test_api_client.py
+├── analysis/                              # Analysis logic for each feature
+│   ├── __init__.py
+│   ├── airline_comparison.py              # Airline delay and cancellation rates
+│   ├── route_analysis.py                  # Route stats, heatmap, worst routes, monthly trends
+│   ├── delay_analysis.py                  # Average delays, causes, durations, monthly delays
+│   └── departure_time_analysis.py         # Median delay by scheduled departure time
+│
+├── backend/
+│   ├── __init__.py
+│   ├── main.py                            # FastAPI app: SQLite queries and all endpoints
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── __init__.py
+│   ├── .streamlit/
+│   │   └── config.toml                    # App theme
+│   ├── Home.py                            # Landing page with links to each feature
+│   ├── api_client.py                      # Sends requests to the API and caches responses
+│   └── pages/
+│       ├── 1_Airline_Comparison.py
+│       ├── 2_Route_Explorer.py
+│       ├── 3_Delay_Analysis.py
+│       ├── 4_Departure_Time_Analysis.py
+│       └── 5_Major_Airport_Map.py
+│
+└── tests/
+    ├── test_airline_comparison.py
+    ├── test_airport_map.py
+    ├── test_route_analysis.py
+    ├── test_delay_analysis.py
+    └── test_departure_analysis.py
 ```
 
 ## Getting Started
@@ -80,11 +73,11 @@ Select the SQLite database download (`flight-delays-v1.0.0.sqlite`).
 
 ### Backend
 
+From the repository root:
+
 ```bash
-cd backend
-pip install -r requirements.txt
-python -m scripts.load_data
-uvicorn api.main:app --reload
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload
 ```
 
 The API runs at `http://localhost:8000`. Interactive docs are at `http://localhost:8000/docs`.
@@ -95,7 +88,6 @@ In a separate terminal:
 
 ```bash
 cd frontend
-pip install -r requirements.txt
 streamlit run Home.py
 ```
 
