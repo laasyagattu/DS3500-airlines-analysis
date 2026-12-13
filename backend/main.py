@@ -8,7 +8,7 @@ import pandas as pd
 
 from fastapi import FastAPI, HTTPException, Query
 
-from analysis.delay_analysis import load_flights, get_delay_summary
+from analysis.delay_analysis import get_delay_summary
 
 from analysis.airline_comparison import calculate_airline_stats
 
@@ -108,16 +108,22 @@ def get_airlines():
     )
 
 
-# Route explorer
-# Every route endpoint takes the same optional filters:
-#   start_date, end_date: YYYY-MM-DD (inclusive)
-#   airlines: comma-separated airline codes, e.g. "AA,DL"
-# Invalid input returns a 400 with a message saying what was wrong.
+# route analysis
+ROUTE_QUERY = """
+    SELECT flight_id, flight_date, airline_code, origin_airport,
+           dest_airport, arrival_delay_minutes, cancelled, diverted
+    FROM flights
+"""
 
 def load_route_flights(start_date, end_date, airlines):
-    """Load flights and apply the shared route filters."""
+    """Load route columns from SQLite and apply the shared route filters."""
+    df = query_feature_database(ROUTE_QUERY)
+
+    # Keep dates as "YYYY-MM-DD" text so date filters compare correctly
+    df["flight_date"] = df["flight_date"].astype(str).str[:10]
+
     try:
-        return filter_flights(load_flights(), start_date, end_date, airlines)
+        return filter_flights(df, start_date, end_date, airlines)
     except RouteQueryError as error:
         raise HTTPException(status_code=400, detail=str(error))
 

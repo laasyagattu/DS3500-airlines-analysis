@@ -66,7 +66,7 @@ flight-delays-app/
 
 ### SQLite Database Setup
 
-The Airline Comparison and Major Airport Map features use a SQLite database.
+The Airline Comparison, Major Airport Map, Route Explorer, Delay Analysis and Departure Time Analysis features use a SQLite database.
 
 1. Download the `flight-delays-v1.0.0.sqlite` database.
 2. Place the file in the project's `data/` directory.
@@ -160,6 +160,27 @@ Run these tests from the project root with:
 ```bash
 python -m pytest tests/test_departure_analysis.py -v
 ```
+
+### Laasya's Feature Tests
+
+- Route Explorer lets users find which routes between the eight airports have the most late arrivals and cancellations, using a heatmap of every route, a ranking of the worst routes, and a monthly trend for one route. A flight counts as late if it arrives 15 or more minutes late.
+
+The following tests cover the Route Explorer feature:
+
+**Route Explorer (`tests/test_route_analysis.py`)**
+
+- `test_calculates_route_counts_and_rates`: Checks flight counts, late rate, cancellation rate and average delay for a route, and that a flight exactly 15 minutes late counts as late.
+- `test_ranks_worst_routes_and_hides_small_routes`: Checks the worst-routes ranking and that routes with too few flights are left out.
+- `test_calculates_monthly_trend_for_one_route`: Checks the monthly trend for a single route.
+- `test_route_endpoint_reads_from_sqlite`: Checks that the route endpoint queries a SQLite database and applies the date filter.
+- `test_route_endpoints_reject_bad_input`: Checks that unknown airlines, metrics and airports return a 400 error.
+
+Run these tests from the project root with:
+
+```bash
+python -m pytest tests/test_route_analysis.py -v
+```
+
 ## Team
 
 | Feature | Owner |
