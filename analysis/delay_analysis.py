@@ -1,20 +1,6 @@
 
 """Delay analysis for the 2025 US Flight Delays dataset."""
-from pathlib import Path
-
 import pandas as pd
-
-# Find the dataset
-DATA_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "data"
-    / "flight-delays-v1.0.0-source-csv"
-    / "flights.csv"
-)
-
-def load_flights():
-    """Load the flight dataset."""
-    return pd.read_csv(DATA_PATH)
 
 def calculate_average_delays(df):
     """Calculate average departure and arrival delays."""
@@ -22,7 +8,6 @@ def calculate_average_delays(df):
     # Exclude cancelled flights
     completed_flights = df[df["cancelled"] == 0]
 
-    # Calculate average departure delay
     average_departure = completed_flights[
         "departure_delay_minutes"
     ].mean()
@@ -42,6 +27,7 @@ def calculate_average_delays(df):
         "departure_flights": int(len(completed_flights)),
         "arrival_flights": int(len(arrival_flights))
     }
+
 
 def analyze_delay_causes(df):
     """Calculate total delay minutes for each cause."""
@@ -63,29 +49,23 @@ def analyze_delay_causes(df):
         total_minutes = delayed_flights[column].fillna(0).sum()
         results[cause] = int(total_minutes)
 
-    # Ranked causes from highest to lowest
-    results = dict(
+    return dict(
         sorted(results.items(), key=lambda item: item[1], reverse=True)
     )
-
-    return results
 
 
 def analyze_delay_durations(df):
     """Group arrival delays into duration categories."""
 
-    # Exclude cancelled/diverted flights
     completed_flights = df[
         (df["cancelled"] == 0) &
         (df["diverted"] == 0)
     ]
 
-    # Keep flights that arrived late
     delayed_flights = completed_flights[
         completed_flights["arrival_delay_minutes"] > 0
     ].copy()
 
-    # Group delays categories
     bins = [0, 15, 30, 60, 120, float("inf")]
 
     labels = [
@@ -102,7 +82,6 @@ def analyze_delay_durations(df):
         labels=labels
     )
 
-    # Count flights in each category
     delay_counts = delayed_flights["delay_category"].value_counts(
         sort=False
     )
@@ -112,28 +91,24 @@ def analyze_delay_durations(df):
         for category, count in delay_counts.items()
     }
 
+
 def analyze_monthly_delays(df):
     """Calculate average departure and arrival delays by month."""
 
-    # Exclude cancelled flights
     completed_flights = df[df["cancelled"] == 0].copy()
 
-    # Convert flight date into a value
     completed_flights["flight_date"] = pd.to_datetime(
         completed_flights["flight_date"]
     )
 
-    # Extract month
     completed_flights["month"] = (
         completed_flights["flight_date"].dt.month
     )
 
-    # Calculate monthly departure delays
     monthly_departure = completed_flights.groupby("month")[
         "departure_delay_minutes"
     ].mean()
 
-    # Excludes diverted flights from arrival
     arrival_flights = completed_flights[
         completed_flights["diverted"] == 0
     ]
@@ -147,14 +122,13 @@ def analyze_monthly_delays(df):
         "arrival": monthly_arrival.round(2).to_dict()
     }
 
+
 def get_delay_summary(df):
     """Combine all delay analysis results into one summary."""
 
-    summary = {
+    return {
         "average_delays": calculate_average_delays(df),
         "delay_causes": analyze_delay_causes(df),
         "delay_durations": analyze_delay_durations(df),
         "monthly_delays": analyze_monthly_delays(df)
     }
-
-    return summary
