@@ -33,9 +33,7 @@ else:
 
     st.subheader("Departure time by median delay in minutes")
     st.caption(
-        "Each point is one scheduled departure time. Below the dashed line, flights "
-        "usually left early; above it, they left late. Times with fewer than 15 "
-        "flights are hidden. Hover over the line for the number of flights."
+        "Below the dashed line, flights usually left early; above it, late. Times with fewer than 15 flights are hidden."
     )
 
     col1, col2 = st.columns(2)
